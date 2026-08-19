@@ -1,0 +1,33 @@
+import 'dart:io';
+
+import 'package:equatable/equatable.dart';
+
+abstract class ProfileEvent extends Equatable {
+  const ProfileEvent();
+
+  @override
+  List<Object?> get props => [];
+}
+
+class GetProfileEvent extends ProfileEvent {
+  const GetProfileEvent();
+}
+
+class UpdateProfileEvent extends ProfileEvent {
+  final String name;
+  final String email;
+  final String address;
+  final String password;
+  final File? image;
+
+  const UpdateProfileEvent({
+    required this.name,
+    required this.email,
+    required this.address,
+    required this.password,
+    this.image,
+  });
+
+  @override
+  List<Object?> get props => [name, email, address, password, image];
+}
