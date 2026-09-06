@@ -1,3 +1,6 @@
+import 'package:firebase_messaging/firebase_messaging.dart';
+import 'package:food_app/core/services/notification_service.dart';
+
 import 'package:food_app/features/orders/data/repo/orders_repository.dart';
 import 'package:food_app/features/orders/domain/repo/repo.dart';
 import 'package:food_app/features/orders/domain/usecase/get_orders_use_case.dart';
@@ -125,6 +128,19 @@ import 'package:food_app/features/pay_now/presentation/controller/checkout/bloc/
 // ============================================================
 
 import 'package:food_app/features/orders/data/datasourse/OrdersRemoteDataSource.dart';
+
+// ============================================================
+// Notifications
+// ============================================================
+
+import 'package:food_app/features/notifications/data/datasources/notification_remote_data_source.dart';
+import 'package:food_app/features/notifications/data/repositories/notification_repository_impl.dart';
+
+import 'package:food_app/features/notifications/domain/repositories/notification_repository.dart';
+import 'package:food_app/features/notifications/domain/usecases/get_fcm_token_use_case.dart';
+import 'package:food_app/features/notifications/domain/usecases/request_notification_permission_use_case.dart';
+
+import 'package:food_app/features/notifications/presentation/bloc/notification_bloc.dart';
 
 // ============================================================
 // GetIt
@@ -377,5 +393,57 @@ void setupServiceLocator() {
 
   sl.registerFactory<OrdersBloc>(
     () => OrdersBloc(getOrdersUseCase: sl<GetOrdersUseCase>()),
+  );
+
+  // ============================================================
+  // Notifications
+  // ============================================================
+
+  // ---------------- Firebase Messaging ----------------
+
+  sl.registerLazySingleton<FirebaseMessaging>(() => FirebaseMessaging.instance);
+
+  // ---------------- Local Notification Service ----------------
+
+  sl.registerLazySingleton<NotificationService>(() => NotificationService());
+
+  // ---------------- Notification Remote Data Source ----------------
+
+  sl.registerLazySingleton<NotificationRemoteDataSource>(
+    () => NotificationRemoteDataSource(
+      firebaseMessaging: sl<FirebaseMessaging>(),
+    ),
+  );
+
+  // ---------------- Notification Repository ----------------
+
+  sl.registerLazySingleton<NotificationRepository>(
+    () => NotificationRepositoryImpl(
+      remoteDataSource: sl<NotificationRemoteDataSource>(),
+    ),
+  );
+
+  // ---------------- Request Permission UseCase ----------------
+
+  sl.registerLazySingleton<RequestNotificationPermissionUseCase>(
+    () => RequestNotificationPermissionUseCase(
+      repository: sl<NotificationRepository>(),
+    ),
+  );
+
+  // ---------------- Get FCM Token UseCase ----------------
+
+  sl.registerLazySingleton<GetFcmTokenUseCase>(
+    () => GetFcmTokenUseCase(repository: sl<NotificationRepository>()),
+  );
+
+  // ---------------- Notification Bloc ----------------
+
+  sl.registerFactory<NotificationBloc>(
+    () => NotificationBloc(
+      requestNotificationPermissionUseCase:
+          sl<RequestNotificationPermissionUseCase>(),
+      getFcmTokenUseCase: sl<GetFcmTokenUseCase>(),
+    ),
   );
 }
